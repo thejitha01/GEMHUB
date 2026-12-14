@@ -1,0 +1,45 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+}
+
+.dashboard-auth-wall {
+  min-height: calc(100vh - 68px);
+  padding: 48px 24px;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 12px;
+  background: #f7f6f1;
+}
+
+.dashboard-auth-wall.is-hidden {
+  display: none;
+}
+
+.dashboard-auth-wall h1,
+.dashboard-auth-wall p {
+  max-width: 620px;
+  margin: 0;
+}
+
+.auth-callback {
+  min-height: 100vh;
+  padding: 32px;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 16px;
+  background: #f7f6f1;
+}
+
+.auth-callback h1,
+.auth-callback p {
+  max-width: 620px;
+  margin: 0;
+}

@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#10251f" />
+    <meta name="description" content="A considered marketplace for exceptional, certified gemstones." />
+    <title>Facet — Gem Auctions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="seller.css" />
+    <link rel="stylesheet" href="buyer.css" />
+    <script src="api-config.js" defer></script>
+    <script src="channels.js" defer></script>
+    <script src="buyer.js" defer></script>
+    <script src="seller.js" defer></script>
+  </head>
+  <body>
+    <div class="dashboard-loader is-hidden" id="dashboard-loader" role="status" aria-live="polite" aria-busy="false">
+      <div class="dashboard-loader-card">
+        <span class="dashboard-loader-spinner" aria-hidden="true"></span>
+        <p id="dashboard-loader-message">Loading your workspace…</p>
+      </div>
+    </div>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Facet home">
+        <span class="brand-mark" aria-hidden="true">F</span>
+        <span>facet<span class="brand-period">.</span></span>
+      </a>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <button class="nav-link is-active" type="button" data-view="public">Public Auctions</button>
+        <button class="nav-link" type="button" data-view="private">Private Channels</button>
+        <button class="nav-link" type="button" data-view="buyer">Buyer Workspace</button>
+        <button class="nav-link" type="button" data-view="seller">Seller Workspace</button>
+      </nav>
+      <div class="account-actions">
+        <button class="button button-outline button-small currency-toggle" id="currency-toggle" type="button" aria-label="Displayed currency: USD. Switch to LKR." title="Display rate: LKR 300 per USD; auction amounts are stored in USD.">USD</button>
+        <button class="button button-outline button-small notification-open" id="notification-open" type="button" aria-label="Open notifications">Alerts <span id="unread-badge" class="unread-badge is-hidden">0</span></button>
+        <span class="session-label" id="session-label">Guest access</span>
+        <button class="button button-dark button-small" id="auth-open" type="button">Sign in</button>
+        <button class="button button-outline button-small is-hidden" id="sign-out" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <main class="dashboard-auth-wall is-hidden" id="dashboard-auth-wall">
+      <p class="eyebrow eyebrow-dark">MEMBER ACCESS</p>
+      <h1>Your workspace is private.</h1>
+      <p>Sign in to your account to open buyer, seller, and private-channel pages.</p>
+      <button class="button button-dark" id="dashboard-auth-open" type="button">Sign in</button>
+    </main>
+
+    <main class="public-market" id="public-market">
+      <section class="marketplace-hero">
+        <div class="marketplace-hero-copy">
+          <p class="hero-eyebrow"><span class="live-dot"></span> The open collection <span class="hero-slash">/</span> Verified stones</p>
+          <h1>Gem Auctions</h1>
+          <p>Exceptional stones, transparent bidding. Explore certified gems from trusted origins.</p>
+        </div>
+        <div class="hero-edition"><span>FACET / MARKETPLACE</span><strong>01<span>—</span>08</strong><small>PUBLIC SALE · SRI LANKA</small></div>
+      </section>
+
+      <section class="marketplace-content" aria-label="Public gemstone auctions">
+        <div class="marketplace-heading">
+          <div><p class="eyebrow eyebrow-dark">Open to every verified buyer</p><h2>Public auctions <span id="public-lot-total">— lots</span></h2></div>
+          <label class="market-search"><span aria-hidden="true">⌕</span><input id="public-search" type="search" placeholder="Search gems, origin, lab" /><span class="visually-hidden">Search public auction lots</span></label>
+        </div>
+        <div class="public-filter-bar">
+          <div class="public-category-filters" role="group" aria-label="Filter by gem category">
+            <button type="button" class="market-filter is-active" data-category="all">All lots</button>
+            <button type="button" class="market-filter" data-category="sapphire">Sapphire</button>
+            <button type="button" class="market-filter" data-category="ruby">Ruby</button>
+            <button type="button" class="market-filter" data-category="spinel">Spinel</button>
+          </div>
+          <div class="public-refinements">
+            <label class="filter-check"><input id="certified-only" type="checkbox" /><span class="checkmark"></span> Certified only</label>
+            <label class="filter-check"><input id="ending-soon" type="checkbox" /><span class="checkmark"></span> Ending soon</label>
+          </div>
+        </div>
+        <p class="marketplace-status is-loading" id="public-status" role="status" aria-busy="true">Loading open lots…</p>
+        <div class="public-lot-grid" id="public-lot-grid" aria-live="polite"></div>
+        <div class="public-empty is-hidden" id="public-empty"><p class="eyebrow eyebrow-dark">No matching lots</p><h3>Try another set of filters.</h3><button class="text-button" id="clear-public-filters" type="button">Clear filters</button></div>
+      </section>
+      <footer class="marketplace-footer"><span>facet<span class="brand-period">.</span></span><p>Open bidding. Verified provenance. No private group required.</p><span>RATNAPURA · SRI LANKA</span></footer>
+    </main>
+
+    <main class="buyer-workspace is-hidden" id="buyer-workspace">
+      <aside class="buyer-sidebar">
+        <div class="buyer-identity"><span class="buyer-avatar">B</span><div><span>BUYER STUDIO</span><strong id="buyer-account-name">Your vault</strong></div></div>
+        <nav class="buyer-nav" aria-label="Buyer workspace sections">
+          <button type="button" class="buyer-nav-link is-active" data-buyer-section="activity"><span>01</span> Active bids & watchlist</button>
+          <button type="button" class="buyer-nav-link" data-buyer-section="orders"><span>02</span> Won lots & orders</button>
+          <button type="button" class="buyer-nav-link" data-buyer-section="vault"><span>03</span> Gem portfolio / vault</button>
+          <button type="button" class="buyer-nav-link" data-buyer-section="analytics"><span>04</span> Analytics & history</button>
+          <button type="button" class="buyer-nav-link" data-buyer-section="account"><span>05</span> Verification & channels</button>
+        </nav>
+        <div class="buyer-sidebar-note"><span class="buyer-verified-dot" id="buyer-verified-dot"></span><div><strong>Account trust</strong><small id="buyer-trust-summary">Sign in to sync</small></div></div>
+        <p class="buyer-sidebar-foot">Single-currency display · Asia/Colombo</p>
+      </aside>
+      <section class="buyer-main">
+        <header class="buyer-header">
+          <div><p class="eyebrow eyebrow-dark">FACET / BUYER WORKSPACE</p><h1 id="buyer-page-title">Active bids & watchlist</h1><p id="buyer-page-subtitle">Track your public and private bids, closing times, and saved gems.</p></div>
+          <div class="buyer-header-actions"><span class="buyer-live-state"><i></i><span id="buyer-live-label">Waiting for account</span></span><button class="button button-outline" id="buyer-notifications" type="button">Buyer alerts <span id="buyer-alert-count">0</span></button><button class="button button-outline" id="buyer-refresh" type="button">↻ Refresh</button><button class="button button-dark" id="buyer-signin" type="button">Sign in</button></div>
+        </header>
+        <div class="buyer-api-message is-hidden" id="buyer-api-message" role="status" aria-live="polite" aria-busy="false"></div>
+        <section class="buyer-panel" data-buyer-panel="activity">
+          <div class="buyer-stat-grid" id="buyer-active-stats"></div>
+          <div class="buyer-tabs" role="tablist" aria-label="Buyer activity view"><button type="button" class="is-active" data-buyer-list="bids">Active bids <span id="buyer-bid-count">0</span></button><button type="button" data-buyer-list="watchlist">Watchlist <span id="buyer-watch-count">0</span></button></div>
+          <div id="buyer-bids-panel">
+            <div class="buyer-lot-list" id="buyer-active-bids" aria-live="polite"></div>
+            <div class="buyer-empty is-hidden" id="buyer-bids-empty"><span>◇</span><h3>No active bids yet</h3><p>Your bids on public auctions and approved private channels will appear here.</p><button class="button button-dark" type="button" data-view="public">Explore public auctions</button></div>
+          </div>
+          <div id="buyer-watchlist-panel" class="is-hidden">
+            <div class="buyer-lot-list" id="buyer-watchlist" aria-live="polite"></div>
+            <div class="buyer-empty is-hidden" id="buyer-watchlist-empty"><span>☆</span><h3>Your watchlist is clear</h3><p>Save public gems to monitor bidding and receive ending alerts.</p></div>
+          </div>
+          <article class="buyer-search-card">
+            <div class="buyer-panel-heading"><div><p class="eyebrow eyebrow-dark">Find your next stone</p><h2>Saved search alerts</h2><p>Saved on this browser; matches active public-market lots.</p></div></div>
+            <form id="buyer-search-form" class="buyer-search-form">
+              <label>Gem species<input name="species" maxlength="40" placeholder="Sapphire, ruby…" /></label>
+              <label>Min. carats<input name="min_carat" type="number" min="0" step="0.01" /></label>
+              <label>Max. carats<input name="max_carat" type="number" min="0" step="0.01" /></label>
+              <label>Origin<input name="origin" maxlength="80" placeholder="Sri Lanka" /></label>
+              <label>Treatment<input name="treatment" maxlength="60" placeholder="Unheated" /></label>
+              <label>Lab certificate<input name="lab" maxlength="60" placeholder="GIA, Gübelin…" /></label>
+              <button class="button button-dark" type="submit">Save alert</button>
+            </form>
+            <div class="buyer-search-list" id="buyer-saved-searches"></div>
+          </article>
+        </section>
+
+        <section class="buyer-panel is-hidden" data-buyer-panel="orders">
+          <div class="buyer-panel-heading"><div><p class="eyebrow eyebrow-dark">After the hammer</p><h2>Won lots & orders</h2><p>Track auction wins and update their order progress.</p></div><button class="button button-outline" id="buyer-order-summary" type="button">Order summary</button></div>
+          <div class="buyer-order-list" id="buyer-orders" aria-live="polite"></div>
+          <div class="buyer-empty is-hidden" id="buyer-orders-empty"><span>✦</span><h3>No won lots or orders yet</h3><p>Your successful auction bids and locally tracked orders will appear here.</p></div>
+        </section>
+
+        <section class="buyer-panel is-hidden" data-buyer-panel="vault">
+          <div class="buyer-panel-heading"><div><p class="eyebrow eyebrow-dark">Personal collection</p><h2>Gem portfolio / digital vault</h2><p>Your delivered gems and their recorded certificate details.</p></div><button class="button button-outline" id="buyer-vault-summary" type="button">Vault summary</button></div>
+          <div class="buyer-vault-grid" id="buyer-vault" aria-live="polite"></div>
+          <div class="buyer-empty is-hidden" id="buyer-vault-empty"><span>◇</span><h3>Your vault is ready</h3><p>Completed gem acquisitions will be archived here with their provenance and lab details.</p></div>
+        </section>
+
+        <section class="buyer-panel is-hidden" data-buyer-panel="analytics">
+          <div class="buyer-panel-heading"><div><p class="eyebrow eyebrow-dark">Your bidding record</p><h2>Buyer analytics & history</h2><p>A clear view of your bids, wins, and gem interests.</p></div><div class="buyer-range-filter" role="group" aria-label="Analytics time range"><button type="button" class="is-active" data-buyer-range="7d">7d</button><button type="button" data-buyer-range="30d">30d</button><button type="button" data-buyer-range="90d">90d</button><button type="button" data-buyer-range="1y">1y</button></div></div>
+          <div class="buyer-stat-grid buyer-analytics-stats" id="buyer-analytics-stats"></div>
+          <div class="buyer-breakdown-grid"><article class="buyer-breakdown-card"><span>Stone profile</span><h3>Categories & treatments</h3><div id="buyer-category-breakdown"></div></article><article class="buyer-breakdown-card"><span>Origins</span><h3>Acquisition geography</h3><div id="buyer-origin-breakdown"></div></article></div>
+          <div class="buyer-history-heading"><div><p class="eyebrow eyebrow-dark">Recorded on server</p><h3>Searchable bid history</h3></div><label><span class="visually-hidden">Search bid history</span><input id="buyer-history-search" type="search" placeholder="Search gem, origin, or treatment" /></label></div>
+          <div class="buyer-history-list" id="buyer-history" aria-live="polite"></div>
+        </section>
+
+        <section class="buyer-panel is-hidden" data-buyer-panel="account">
+          <div class="buyer-panel-heading"><div><p class="eyebrow eyebrow-dark">Identity & access</p><h2>Account & my channels</h2><p>Manage your account status and private memberships.</p></div></div>
+          <article class="buyer-channels-card"><div class="buyer-panel-heading"><div><p class="eyebrow eyebrow-dark">Member circles</p><h2>My private channels</h2><p>Approved memberships and pending join requests from the server.</p></div></div>
+            <form id="buyer-join-form" class="buyer-join-form"><label for="buyer-invite-code">Join with invite code</label><div><input id="buyer-invite-code" name="invite_code" minlength="6" maxlength="32" required placeholder="Paste a WhatsApp invite code" /><button class="button button-dark" type="submit">Request to join</button></div><p class="buyer-form-message" id="buyer-join-message" role="status"></p></form>
+            <div class="buyer-channel-list" id="buyer-channels"></div>
+          </article>
+        </section>
+        <footer class="buyer-footer"><span>FACET BUYER STUDIO</span><p>Private bids · Saved gems · Auction history</p><span id="buyer-currency-note">USD</span></footer>
+      </section>
+    </main>
+
+    <main class="seller-workspace is-hidden" id="seller-workspace">
+      <aside class="seller-sidebar">
+        <div class="seller-identity"><span class="seller-avatar">S</span><div><span>SELLER STUDIO</span><strong id="seller-account-name">Your workspace</strong></div></div>
+        <nav class="seller-nav" aria-label="Seller workspace sections">
+          <button type="button" class="seller-nav-link is-active" data-seller-section="auctions"><span>01</span> Active bids</button>
+          <button type="button" class="seller-nav-link" data-seller-section="store"><span>02</span> Fixed-price store</button>
+          <button type="button" class="seller-nav-link" data-seller-section="licenses"><span>03</span> Licenses & validity</button>
+          <button type="button" class="seller-nav-link" data-seller-section="analytics"><span>04</span> Seller analytics</button>
+          <button type="button" class="seller-nav-link" data-seller-section="settlements"><span>05</span> Settlements & relists</button>
+        </nav>
+        <div class="seller-sidebar-note"><span class="license-mini-dot"></span><div><strong>License status</strong><small id="seller-license-summary">Check compliance</small></div><button type="button" data-seller-section="licenses" aria-label="View license status">↗</button></div>
+        <p class="seller-sidebar-foot">Single-currency display · Asia/Colombo</p>
+      </aside>
+      <section class="seller-main">
+        <header class="seller-header">
+          <div><p class="eyebrow eyebrow-dark">FACET / SELLER WORKSPACE</p><h1 id="seller-page-title">Running bids</h1><p id="seller-page-subtitle">Monitor your auctions, bids, reserve prices, and closing times.</p></div>
+          <div class="seller-header-actions"><span class="seller-live-state"><i></i><span id="seller-live-label">Waiting for account</span></span><button class="button button-outline" id="seller-notifications" type="button">Seller alerts <span id="seller-alert-count">0</span></button><button class="button button-dark" id="seller-create-auction" type="button">＋ Create auction lot</button></div>
+        </header>
+        <div class="seller-api-message is-hidden" id="seller-api-message" role="status" aria-live="polite" aria-busy="false"></div>
+        <section class="seller-panel" data-seller-panel="auctions">
+          <div class="seller-kpis" id="seller-auction-kpis"></div>
+          <article class="seller-control-card">
+            <div class="seller-panel-heading"><div><p class="eyebrow eyebrow-dark">Auction controls</p><h2>Manage bidding</h2></div><button class="button button-outline" type="button" id="seller-refresh-auctions">↻ Refresh</button></div>
+            <div class="seller-preset-row"><span>Quick-bid increment presets</span><button type="button" data-seller-increment="50">$50</button><button type="button" data-seller-increment="100">$100</button><button type="button" data-seller-increment="250">$250</button><small id="seller-increment-note">Default increment $100</small></div>
+          </article>
+          <div class="seller-auction-list" id="seller-auction-list" aria-live="polite"></div>
+          <div class="seller-empty is-hidden" id="seller-auction-empty"><span>◇</span><h3>No active lots yet</h3><p>Create a certified auction lot to see live bids, reserve progress and server-synced countdowns here.</p><button class="button button-dark" type="button" data-seller-create>Start a listing ↗</button></div>
+        </section>
+        <section class="seller-panel is-hidden" data-seller-panel="store">
+          <div class="seller-panel-heading"><div><p class="eyebrow eyebrow-dark">Direct purchase</p><h2>Fixed-price gems for sale</h2><p>Manage prices and availability for your Buy Now gems.</p></div><button class="button button-dark" id="seller-add-product" type="button">＋ Add a gem</button></div>
+          <div class="store-toolbar"><div class="seller-tabs" role="tablist" aria-label="Store inventory view"><button type="button" class="is-active" data-store-tab="active">Buy Now <span id="store-active-count">0</span></button><button type="button" data-store-tab="ended">Ended / Unsold Lots <span id="store-ended-count">0</span></button></div><div class="bulk-tools"><label><input id="bulk-price" type="number" min="1" placeholder="New price (USD)" aria-label="New bulk price in USD" /><span class="visually-hidden">New bulk price in <span data-currency-label>USD</span></span></label><label><select id="bulk-status" aria-label="Bulk listing status"><option value="">Status</option><option>Active</option><option>Reserved</option><option>Sold</option><option>Hidden</option></select></label><button type="button" class="button button-outline" id="bulk-apply">Apply selected</button></div></div>
+          <div class="seller-store-list" id="seller-store-list"></div><div class="seller-empty is-hidden" id="seller-store-empty"><h3>Your catalog starts here</h3><p>Add a gem with a fixed price, quantity and optional Make Offer setting.</p></div>
+        </section>
+        <section class="seller-panel is-hidden" data-seller-panel="licenses">
+          <div class="seller-panel-heading"><div><p class="eyebrow eyebrow-dark">Compliance tracker</p><h2>Gem licenses & 1-year validity</h2><p>Drafts can be prepared at any time. Publishing and selling features require an active verified license.</p></div><button class="button button-dark" id="license-upload-open" type="button">＋ Renew / upload license</button></div>
+          <div class="license-warning-strip"><strong>60 / 30 / 7 day reminders</strong><span>Renew early to keep auctions and Buy Now listings uninterrupted.</span></div>
+          <div class="license-grid" id="license-list"></div>
+          <div class="seller-notice"><strong>Feature access</strong><p>An active green license is required to publish auctions, activate fixed-price listings, accept offers, and relist an unsold lot. Draft creation and editing remain available without an active license.</p></div>
+        </section>
+        <section class="seller-panel is-hidden" data-seller-panel="analytics">
+          <div class="seller-panel-heading"><div><p class="eyebrow eyebrow-dark">Performance overview</p><h2>Seller analytics</h2><p>Clear measures for auction and direct-sale performance.</p></div><div class="range-filter" role="group" aria-label="Analytics time range"><button class="is-active" data-range="7d">7d</button><button data-range="30d">30d</button><button data-range="90d">90d</button><button data-range="1y">1y</button></div></div>
+          <div class="analytics-cards" id="seller-analytics-cards"></div>
+          <div class="analytics-grid"><article class="analytics-card"><div class="analytics-card-heading"><div><span>Revenue mix</span><h3>Auction vs. Buy Now</h3></div><span class="analytics-period" id="analytics-period">Last 30 days</span></div><div class="revenue-split" id="seller-revenue-split"></div></article>
+          <article class="analytics-card"><div class="analytics-card-heading"><div><span>Where buyers find you</span><h3>Channel vs. marketplace</h3></div></div><div id="seller-channel-comparison"></div></article>
+          <article class="analytics-card"><div class="analytics-card-heading"><div><span>Stone profile</span><h3>Categories & treatments</h3></div></div><div class="seller-category-bars" id="seller-category-bars"></div></article>
+          <article class="analytics-card"><div class="analytics-card-heading"><div><span>Geography</span><h3>Top gem origins</h3></div></div><div class="seller-category-bars" id="seller-origin-bars"></div></article></div>
+        </section>
+        <section class="seller-panel is-hidden" data-seller-panel="settlements">
+          <div class="seller-panel-heading"><div><p class="eyebrow eyebrow-dark">After the hammer</p><h2>Settlements & relists</h2><p>Track dispatches, payout notes and lots ready for another listing.</p></div><button class="button button-outline" id="seller-invoice-summary" type="button">Payout / invoice summary</button></div>
+          <div class="settlement-summary" id="settlement-summary"></div>
+          <div class="seller-subheading"><div><span class="eyebrow eyebrow-dark">Dispatch queue</span><h3>Pending settlements & dispatch</h3></div></div>
+          <div class="settlement-list" id="settlement-list"></div>
+          <div class="seller-subheading relist-heading"><div><span class="eyebrow eyebrow-dark">Next opportunity</span><h3>Ended / unsold lots</h3></div></div>
+          <div class="relist-list" id="relist-list"></div>
+        </section>
+        <footer class="seller-footer"><span>FACET SELLER STUDIO</span><p>Manage your gem listings and live auctions</p><span id="seller-currency-note">USD</span></footer>
+      </section>
+    </main>
+
+    <main class="channel-workspace is-hidden" id="channel-hub">
+      <aside class="channel-sidebar" aria-label="Your private channels">
+        <div class="sidebar-topline"><span class="sidebar-kicker">Member space</span><span class="private-indicator"><i></i> Private</span></div>
+        <div class="sidebar-title-row"><div><p class="eyebrow eyebrow-dark">Your circles</p><h1>Channels</h1></div><button class="icon-button create-channel-open" id="create-channel-open" type="button" aria-label="Create private channel" title="Create channel">＋</button></div>
+        <p class="sidebar-description">Small rooms for considered bids and trusted trade.</p>
+        <div class="channel-list" id="channel-list" aria-live="polite"></div>
+        <div class="join-channel-block">
+          <label for="invite-code-input">Join with an invite code</label>
+          <div class="join-input-row"><input id="invite-code-input" placeholder="Paste code" autocomplete="off" /><button id="join-channel-button" type="button" aria-label="Join channel">↗</button></div>
+          <p class="form-message" id="join-message" role="status"></p>
+        </div>
+        <div class="sidebar-account"><span class="account-avatar" id="account-avatar">G</span><div><strong id="account-name">Guest access</strong><span id="account-subtitle">Sign in to join a channel</span></div></div>
+      </aside>
+
+      <section class="room-view" aria-label="Private group auction room">
+        <header class="room-header">
+          <div class="room-title-group"><p class="room-breadcrumb"><span class="breadcrumb-dot"></span> PRIVATE AUCTION ROOM</p><h2 id="room-title">Welcome to Facet</h2><p class="room-description" id="room-description">Create a private channel or join one with an invite code to see its lots.</p></div>
+          <div class="room-actions is-hidden" id="room-actions">
+            <button class="button button-outline is-hidden" id="member-approvals-open" type="button">Requests <span id="member-request-count">0</span></button>
+            <button class="button button-outline" id="invite-copy" type="button"><span aria-hidden="true">↗</span> Copy invite</button>
+            <a class="button button-wa" id="invite-whatsapp" href="https://wa.me/" target="_blank" rel="noreferrer"><span aria-hidden="true">◉</span> WhatsApp</a>
+            <button class="button button-dark" id="new-lot-open" type="button"><span aria-hidden="true">＋</span> Add a lot</button>
+          </div>
+        </header>
+
+        <div class="room-stats" id="room-stats">
+          <div class="room-stat"><span>Channel members</span><strong id="member-count">—</strong></div>
+          <div class="room-stat"><span>Active lots</span><strong id="active-lot-count">—</strong></div>
+          <div class="room-stat"><span>Bid format</span><strong>Open + sealed</strong></div>
+        </div>
+
+        <aside class="channel-pinned-announcement is-hidden" id="channel-pinned-announcement" aria-live="polite"></aside>
+        <div class="room-feedback form-message" id="room-feedback" role="status"></div>
+        <div class="channel-room-tabs is-hidden" id="channel-room-tabs" role="tablist" aria-label="Channel content">
+          <button class="is-active" type="button" role="tab" aria-selected="true" data-room-tab="lots">Auction lots</button>
+          <button type="button" role="tab" aria-selected="false" data-room-tab="announcements">Announcements <span id="channel-announcement-count">0</span></button>
+        </div>
+        <section class="room-lots-view" id="room-lots-view" role="tabpanel" aria-label="Auction lots">
+          <div class="lot-grid" id="lot-grid" aria-live="polite"></div>
+          <div class="room-empty" id="room-empty">
+            <div class="empty-gem" aria-hidden="true"><span></span></div>
+            <p class="eyebrow eyebrow-dark">Your room is ready</p>
+            <h3>No lots in this channel yet.</h3>
+            <p>Add the first certified stone, then invite your private circle to bid.</p>
+            <button class="button button-dark" id="empty-create-lot" type="button">Add the first lot <span aria-hidden="true">↗</span></button>
+          </div>
+        </section>
+        <section class="room-announcements-view is-hidden" id="room-announcements-view" role="tabpanel" aria-label="Channel announcements">
+          <div class="announcement-section-heading"><div><p class="eyebrow eyebrow-dark">Group updates</p><h3>Announcements</h3><p>Important group notices stay here for every approved member.</p></div></div>
+          <form class="announcement-composer is-hidden" id="announcement-form">
+            <div class="announcement-composer-heading"><div><span class="announcement-owner-tag">OWNER / ADMIN</span><h4>Announce to Group</h4></div><span class="announcement-persist-note">Saved to channel history</span></div>
+            <label for="announcement-title">Title</label>
+            <input id="announcement-title" name="title" type="text" minlength="3" maxlength="120" required placeholder="A clear subject for your group" />
+            <label for="announcement-category">Category</label>
+            <select id="announcement-category" name="category" required>
+              <option>Heat Treatment / Batch</option>
+              <option>New Lot / Schedule</option>
+              <option>Rule / General</option>
+            </select>
+            <label for="announcement-message">Message</label>
+            <textarea id="announcement-message" name="message" minlength="8" maxlength="2000" rows="4" required placeholder="Share the details members should know"></textarea>
+            <label class="announcement-pin-toggle"><input name="is_pinned" type="checkbox" /><span>Pin this announcement at the top of the channel</span></label>
+            <div class="announcement-composer-actions"><button class="button button-outline" id="announcement-copy-whatsapp" type="button">Copy for WhatsApp</button><button class="button button-dark" type="submit">Announce to Group</button></div>
+            <p class="form-message" id="announcement-form-message" role="status"></p>
+          </form>
+          <p class="announcement-state" id="announcement-state" role="status">Loading channel announcements…</p>
+          <div class="channel-announcement-list" id="channel-announcement-list" aria-live="polite"></div>
+        </section>
+      </section>
+    </main>
+
+    <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
+      <div class="dialog-layout">
+        <div class="dialog-art">
+          <div class="art-caption"><span>MEMBERSHIP / 01</span><p>Trust is the<br />rarest cut.</p></div>
+          <span class="art-stone" aria-hidden="true"></span>
+        </div>
+        <div class="dialog-form-side">
+          <button class="dialog-close" id="auth-close" type="button" aria-label="Close dialog">×</button>
+          <p class="eyebrow eyebrow-dark">Member account</p>
+          <h2 id="auth-title">Welcome<br /><em>back.</em></h2>
+          <p class="auth-description" id="auth-description">Sign in with your email and password.</p>
+          <form id="signin-form" class="auth-form">
+            <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+            <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="72" required /></label>
+            <button class="button button-dark auth-submit" type="submit">Sign in <span aria-hidden="true">↗</span></button>
+            <button class="text-button" id="new-membership" type="button">New to Facet? Create a membership</button>
+            <p class="form-message" id="signin-message" role="status"></p>
+          </form>
+          <form id="register-form" class="auth-form is-hidden">
+            <label>Full legal name<input name="full_name" autocomplete="name" minlength="3" maxlength="100" required /></label>
+            <label>Email address<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+            <label>Password <span class="field-hint">At least 8 characters</span><input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" required /></label>
+            <label>NIC number<input name="nic_number" minlength="10" maxlength="12" required /></label>
+            <label>Physical address<input name="physical_address" minlength="10" autocomplete="street-address" required /></label>
+            <label>Phone number <span class="field-hint">+94 77 123 4567</span><input name="phone_number" type="tel" placeholder="+94771234567" pattern="\+94[0-9]{9}" autocomplete="tel" required /></label>
+            <div class="optional-fields">
+              <label>Business name <span class="field-hint">Optional</span><input name="business_name" maxlength="100" autocomplete="organization" /></label>
+              <label>NGJA license <span class="field-hint">Optional</span><input name="ngja_license_number" /></label>
+            </div>
+            <button class="button button-dark auth-submit" type="submit">Create membership <span aria-hidden="true">↗</span></button>
+            <button class="text-button" id="existing-member" type="button">Already a member? Sign in</button>
+            <p class="form-message" id="register-message" role="status"></p>
+          </form>
+          <p class="api-status" id="api-status">Connecting…</p>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="form-dialog" id="channel-dialog" aria-labelledby="channel-dialog-title">
+      <form class="modal-form" id="channel-form">
+        <button class="dialog-close" type="button" data-close-dialog="channel-dialog" aria-label="Close dialog">×</button>
+        <p class="eyebrow eyebrow-dark">A private circle</p>
+        <h2 id="channel-dialog-title">Create a channel</h2>
+        <p class="modal-description">Only invited members can see this room, its lots, or its bids.</p>
+        <label>Channel name<input name="name" minlength="3" maxlength="100" placeholder="e.g. Ratnapura Collectors" required /></label>
+        <label>What is this circle for?<textarea name="description" maxlength="500" rows="3" placeholder="Optional room description"></textarea></label>
+        <button class="button button-dark modal-submit" type="submit">Create private channel <span aria-hidden="true">↗</span></button>
+        <p class="form-message" id="channel-form-message" role="status"></p>
+      </form>
+    </dialog>
+
+    <dialog class="form-dialog lot-dialog" id="lot-dialog" aria-labelledby="lot-dialog-title">
+      <form class="modal-form" id="lot-form">
+        <button class="dialog-close" type="button" data-close-dialog="lot-dialog" aria-label="Close dialog">×</button>
+        <p class="eyebrow eyebrow-dark">New room listing</p>
+        <h2 id="lot-dialog-title">Add a certified gem</h2>
+        <div class="form-grid">
+          <label class="span-two">Lot name<input name="name" minlength="2" maxlength="120" placeholder="Midnight in Ceylon" required /></label>
+          <label>Carat weight<input name="carat_weight" type="number" min="0.01" step="0.01" placeholder="8.42" required /></label>
+          <label>Origin<input name="origin" placeholder="Ratnapura, Sri Lanka" required /></label>
+          <label>Treatment<input name="treatment" placeholder="No heat" required /></label>
+          <label>Starting bid (<span data-currency-label>USD</span>)<input name="starting_bid" type="number" min="1" step="1" placeholder="1200" required /></label>
+          <label>Certificate lab<input name="certificate_lab" placeholder="GIA" required /></label>
+          <label>Certificate number<input name="certificate_number" placeholder="6482910471" required /></label>
+          <label>Auction ends<input name="ends_at" type="datetime-local" required /></label>
+          <label>Anti-sniping extension<input name="anti_sniping_seconds" type="number" min="30" max="600" step="30" value="120" required /></label>
+          <label class="span-two">Photo URL <span class="field-hint">Optional</span><input name="image_url" type="url" placeholder="https://..." /></label>
+        </div>
+        <button class="button button-dark modal-submit" type="submit">Publish to this channel <span aria-hidden="true">↗</span></button>
+        <p class="form-message" id="lot-form-message" role="status"></p>
+      </form>
+    </dialog>
+
+    <dialog class="form-dialog request-dialog" id="member-requests-dialog" aria-labelledby="member-requests-title">
+      <div class="modal-form">
+        <button class="dialog-close" type="button" data-close-dialog="member-requests-dialog" aria-label="Close dialog">×</button>
+        <p class="eyebrow eyebrow-dark">Channel owner</p>
+        <h2 id="member-requests-title">Join requests</h2>
+        <p class="modal-description">Review who can enter this private bidding room.</p>
+        <div class="requests-list" id="requests-list"></div>
+        <p class="form-message" id="requests-message" role="status"></p>
+      </div>
+    </dialog>
+
+    <dialog class="form-dialog seller-dialog" id="seller-auction-dialog" aria-labelledby="seller-auction-title">
+      <form class="modal-form" id="seller-auction-form">
+        <button class="dialog-close" type="button" data-close-dialog="seller-auction-dialog" aria-label="Close dialog">×</button>
+        <p class="eyebrow eyebrow-dark">Public marketplace</p><h2 id="seller-auction-title">Create an auction lot</h2>
+        <p class="modal-description">A verified active license is required before your auction can be published.</p>
+        <div class="form-grid">
+          <label class="span-two">Gem / lot name<input name="name" minlength="2" maxlength="120" required /></label>
+          <label>Category<select name="category" required><option>Sapphire</option><option>Ruby</option><option>Spinel</option><option>Tourmaline</option><option>Other</option></select></label>
+          <label>Carat weight<input name="carat_weight" type="number" min="0.01" step="0.01" required /></label>
+          <label>Origin<input name="origin" required /></label><label>Treatment<input name="treatment" required /></label>
+          <label>Certificate lab<input name="certificate_lab" /></label><label>Certificate number<input name="certificate_number" /></label>
+          <label>Starting bid (<span data-currency-label>USD</span>)<input name="starting_bid" type="number" min="1" step="1" required /></label><label>Reserve price (<span data-currency-label>USD</span>)<input name="reserve_price" type="number" min="1" step="1" /></label>
+          <label>Auction ends<input name="ends_at" type="datetime-local" required /></label><label>Anti-sniping seconds<select name="anti_sniping_seconds"><option value="120">120 sec</option><option value="60">60 sec</option><option value="180">180 sec</option><option value="300">300 sec</option></select></label>
+          <label class="span-two">Gem image URL<input name="image_url" type="url" /></label>
+        </div>
+        <fieldset class="seller-quick-increments"><legend>Quick-bid increments buyers can use</legend><label><input type="checkbox" name="quick_increments" value="50" checked /> <span data-seller-increment-label="50">+$50</span></label><label><input type="checkbox" name="quick_increments" value="100" checked /> <span data-seller-increment-label="100">+$100</span></label><label><input type="checkbox" name="quick_increments" value="250" checked /> <span data-seller-increment-label="250">+$250</span></label></fieldset>
+        <div class="seller-reserve-presets"><span>Reserve presets</span><button type="button" data-reserve-preset="none">No reserve</button><button type="button" data-reserve-preset="10">Start +10%</button><button type="button" data-reserve-preset="20">Start +20%</button></div>
+        <fieldset class="publish-checklist"><legend>Pre-publish checklist</legend><label><input type="checkbox" name="check_photos" /> Gem media is clear, well-lit and shows the stone from multiple angles</label><label><input type="checkbox" name="check_certificate" /> Lab certificate and treatment details have been reviewed</label><label><input type="checkbox" name="check_details" /> Carat, origin, reserve and lot description are accurate</label></fieldset>
+        <button class="button button-dark modal-submit" type="submit">Publish auction lot ↗</button><button class="text-button" type="button" id="seller-save-draft">Save draft on this device</button><p class="form-message" id="seller-auction-message" role="status"></p>
+      </form>
+    </dialog>
+    <dialog class="form-dialog seller-dialog" id="seller-product-dialog" aria-labelledby="seller-product-title">
+      <form class="modal-form" id="seller-product-form">
+        <button class="dialog-close" type="button" data-close-dialog="seller-product-dialog" aria-label="Close dialog">×</button>
+        <p class="eyebrow eyebrow-dark">Buy Now catalog</p><h2 id="seller-product-title">Add a fixed-price gem</h2>
+        <p class="modal-description">Add the gem details, price, and quantity for your fixed-price listing.</p>
+        <div class="form-grid"><label class="span-two">Stone name<input name="name" required /></label><label>SKU / lot ID<input name="sku" required /></label><label>Gem type<input name="category" required /></label><label>Price (<span data-currency-label>USD</span>)<input name="price" type="number" min="1" required /></label><label>Quantity<input name="quantity" type="number" min="1" value="1" required /></label><label class="span-two">Origin / treatment<input name="details" /></label></div>
+        <label class="seller-toggle-field"><input type="checkbox" name="make_offer" /> Allow buyers to Make Offer</label><button class="button button-dark modal-submit" type="submit">Save catalog item</button><p class="form-message" id="seller-product-message" role="status"></p>
+      </form>
+    </dialog>
+    <dialog class="form-dialog seller-dialog" id="license-dialog" aria-labelledby="license-dialog-title">
+      <form class="modal-form" id="license-form">
+        <button class="dialog-close" type="button" data-close-dialog="license-dialog" aria-label="Close dialog">×</button>
+        <p class="eyebrow eyebrow-dark">NGJA / gem dealer license</p><h2 id="license-dialog-title">Renew or upload license</h2>
+        <p class="modal-description">Submissions are queued locally for review. Verification and license decisions must be made by a platform operator.</p>
+        <label>License number<input name="number" required /></label><label>Issue date<input name="issue_date" type="date" required /></label><label>Expiry date<input name="expiry_date" type="date" required /></label><label>Certificate file<input name="file_name" type="file" accept=".pdf,.jpg,.jpeg,.png" /></label>
+        <button class="button button-dark modal-submit" type="submit">Submit for review</button><p class="form-message" id="license-message" role="status"></p>
+      </form>
+    </dialog>
+    <dialog class="form-dialog seller-dialog" id="seller-audit-dialog" aria-labelledby="seller-audit-title"><div class="modal-form"><button class="dialog-close" type="button" data-close-dialog="seller-audit-dialog" aria-label="Close audit log">×</button><p class="eyebrow eyebrow-dark">Auction integrity</p><h2 id="seller-audit-title">Bid & extension audit</h2><p class="modal-description" id="seller-audit-subtitle"></p><ol class="seller-audit-list" id="seller-audit-list"></ol><p class="form-message" id="seller-audit-message" role="status"></p></div></dialog>
+    <dialog class="form-dialog seller-dialog" id="invoice-dialog" aria-labelledby="invoice-title"><div class="modal-form"><button class="dialog-close" type="button" data-close-dialog="invoice-dialog" aria-label="Close summary">×</button><p class="eyebrow eyebrow-dark">Seller statement</p><h2 id="invoice-title">Payout & invoice summary</h2><div id="invoice-summary-content"></div></div></dialog>
+
+    <dialog class="lot-detail-dialog" id="lot-detail-dialog" aria-labelledby="lot-detail-title">
+      <div class="lot-detail-layout">
+        <div class="lot-detail-photo"><img id="detail-photo" src="" alt="" /><span class="lot-detail-category" id="detail-category"></span></div>
+        <div class="lot-detail-content">
+          <button class="dialog-close" type="button" data-close-dialog="lot-detail-dialog" aria-label="Close details">×</button>
+          <p class="eyebrow eyebrow-dark" id="detail-market-label">PUBLIC AUCTION</p>
+          <div class="detail-heading-row"><div><h2 id="lot-detail-title"></h2><p id="detail-origin"></p></div><strong id="detail-carat"></strong></div>
+          <dl class="detail-metadata"><div><dt>Treatment</dt><dd id="detail-treatment"></dd></div><div><dt>Lab certificate</dt><dd id="detail-certificate"></dd></div><div><dt>Current highest bid</dt><dd id="detail-current-bid"></dd></div><div><dt>Closes in</dt><dd id="detail-countdown"></dd></div></dl>
+          <p class="detail-anti-sniping" id="detail-anti-sniping"></p>
+          <div class="detail-history-wrap"><div class="detail-history-heading"><h3>Bid history</h3><span id="detail-bid-count"></span></div><ol id="detail-bid-history"></ol></div>
+          <details class="audit-disclosure"><summary>Immutable bid & extension audit <span id="audit-extension-count"></span></summary><ol id="detail-audit-log"></ol></details>
+          <div class="detail-quick-bids is-hidden" id="detail-quick-bids" aria-label="Quick bid increments"></div>
+          <form class="detail-bid-form" id="detail-bid-form"><label for="detail-bid-amount">Your open offer <span id="detail-minimum"></span></label><div><span id="detail-bid-currency">$</span><input id="detail-bid-amount" name="amount" type="number" step="0.01" required /><button class="button button-dark" type="submit" id="detail-bid-submit">Place Bid <span aria-hidden="true">↗</span></button></div><p class="form-message" id="detail-bid-message" role="status"></p></form>
+          <div class="detail-secondary-actions"><button class="text-button" id="watchlist-toggle" type="button">☆ Add to watchlist</button><button class="text-button" id="lot-inquiry-open" type="button">Ask seller</button><button class="text-button is-hidden" id="lot-flag-open" type="button">Flag a concern</button></div>
+          <form class="detail-inquiry-form is-hidden" id="detail-inquiry-form"><label for="detail-inquiry-message">Message to seller</label><textarea id="detail-inquiry-message" minlength="8" maxlength="1000" required placeholder="Ask about provenance, treatment or viewing arrangements"></textarea><button type="submit" class="button button-dark">Send inquiry</button><p class="form-message" id="inquiry-message" role="status"></p></form>
+          <form class="detail-flag-form is-hidden" id="detail-flag-form"><label for="detail-flag-message">Describe the concern</label><textarea id="detail-flag-message" minlength="8" maxlength="1000" required placeholder="Describe a possible rule or listing issue"></textarea><button type="submit" class="button button-outline">Send flag to channel owner</button><p class="form-message" id="flag-message" role="status"></p></form>
+          <button class="button button-dark is-hidden" id="detail-channel-action" type="button">Go to channel bidding <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="notification-dialog" id="notification-dialog" aria-labelledby="notification-title">
+      <header class="notification-header"><div><p class="eyebrow eyebrow-dark">Your activity</p><h2 id="notification-title">Notifications</h2></div><button class="dialog-close" type="button" data-close-dialog="notification-dialog" aria-label="Close notifications">×</button></header>
+      <div class="notification-role-tabs" role="tablist" aria-label="Notification role">
+        <button type="button" role="tab" aria-selected="true" data-notification-role="buyer">Buyer <span data-role-unread="buyer">0</span></button>
+        <button type="button" role="tab" aria-selected="false" data-notification-role="seller">Seller <span data-role-unread="seller">0</span></button>
+        <button type="button" role="tab" aria-selected="false" data-notification-role="channel_owner">Channel Owner <span data-role-unread="channel_owner">0</span></button>
+      </div>
+      <div class="notification-toolbar"><label class="filter-check"><input id="notifications-unread-only" type="checkbox" /><span class="checkmark"></span> Unread only</label><button type="button" id="mark-all-read" class="text-button">Mark all read</button></div>
+      <p class="notification-state" id="notification-state" role="status"></p>
+      <div class="notification-list" id="notification-list" aria-live="polite"></div>
+      <details class="notification-settings"><summary>Notification preferences</summary><form id="notification-preferences-form">
+        <label><input type="checkbox" name="toast_enabled" checked /> Live toast alerts</label>
+        <label><input type="checkbox" name="sound_enabled" /> Sound</label>
+        <label><input type="checkbox" name="channel_enabled" checked /> Channel alerts</label>
+        <div class="quiet-hours"><span>Quiet hours</span><input type="time" name="quiet_start" aria-label="Quiet hours start" /><span>to</span><input type="time" name="quiet_end" aria-label="Quiet hours end" /></div>
+        <button class="button button-dark" type="submit">Save preferences</button><p class="form-message" id="notification-preferences-message" role="status"></p>
+      </form></details>
+    </dialog>
+    <dialog class="buyer-dialog" id="buyer-audit-dialog" aria-labelledby="buyer-audit-title">
+      <header class="buyer-dialog-header"><div><p class="eyebrow eyebrow-dark">Server record</p><h2 id="buyer-audit-title">Bid & extension audit</h2></div><button class="dialog-close" type="button" data-buyer-close="buyer-audit-dialog" aria-label="Close audit log">×</button></header>
+      <p class="buyer-dialog-status" id="buyer-audit-status" role="status"></p><ol class="buyer-audit-list" id="buyer-audit-list"></ol>
+    </dialog>
+    <dialog class="buyer-dialog" id="buyer-inquiry-dialog" aria-labelledby="buyer-inquiry-title">
+      <header class="buyer-dialog-header"><div><p class="eyebrow eyebrow-dark">Lot Q&A / inspection request</p><h2 id="buyer-inquiry-title">Ask the seller</h2></div><button class="dialog-close" type="button" data-buyer-close="buyer-inquiry-dialog" aria-label="Close inquiry">×</button></header>
+      <p class="buyer-inquiry-lot" id="buyer-inquiry-lot"></p>
+      <form id="buyer-inquiry-form"><label for="buyer-inquiry-message">Request extra photos, video, or a certificate check</label><textarea id="buyer-inquiry-message" name="message" minlength="8" maxlength="1000" required placeholder="Tell the seller what you'd like to inspect"></textarea><button class="button button-dark" type="submit">Send inspection request</button><p class="buyer-form-message" id="buyer-inquiry-feedback" role="status"></p></form>
+    </dialog>
+    <dialog class="buyer-dialog" id="buyer-summary-dialog" aria-labelledby="buyer-summary-title">
+      <header class="buyer-dialog-header"><div><p class="eyebrow eyebrow-dark">Personal records</p><h2 id="buyer-summary-title">Buyer summary</h2></div><button class="dialog-close" type="button" data-buyer-close="buyer-summary-dialog" aria-label="Close summary">×</button></header>
+      <div class="buyer-summary-content" id="buyer-summary-content"></div>
+    </dialog>
+    <div class="live-toasts" id="live-toasts" aria-live="polite" aria-atomic="false"></div>
+  </body>
+</html>
